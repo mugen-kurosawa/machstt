@@ -1,0 +1,75 @@
+# MachSTT — Zero-Data-Retention Speech-to-Text API (LLM & Coding Agent Reference)
+
+> Operated by Mugen Studio Inc. (無限スタジオ株式会社 · Japan NTA Corporate Number: 9011001176126 · https://mugen-studio.com)
+> Representative Director: Haruki Kurosawa, Representative Director & CEO (代表取締役 黒澤 晴貴) · Registered Office: Shibuya Dogenzaka Tokyu Bldg. 2F-C, 1-10-8 Dogenzaka, Shibuya-ku, Tokyo 150-0043, Japan
+> Production Track Record: Built by the team operating Mugen Mojiokoshi (無限もじおこし, https://mugen-mojiokoshi.com) on iOS & Android; 100% bootstrapped · Contact: machstt@mugen-studio.com
+> Developer Portal & Console: https://machstt.com
+> Live System Status & Uptime: https://machstt.com/status (JSON: https://api.machstt.com/api/status)
+> Public GitHub SDK & Verification Repo: https://github.com/mugen-kurosawa/machstt
+> OpenAPI 3.1 Spec: https://api.machstt.com/openapi.json
+> Lean 4 Formal Billing Proofs: https://machstt.com/BillingProofs.lean
+> GDPR / UK / Swiss DPA & SCCs: https://machstt.com/dpa.txt
+
+## 1. Critical Base URL & SDK Setup
+- **API Host**: `https://api.machstt.com`
+- **OpenAI SDK `base_url`** (MUST include `/v1`): `https://api.machstt.com/v1`
+- **Authentication**: `Authorization: Bearer sk_live_<YOUR_KEY>`
+- **Models**:
+  - `cohere-transcribe-2-nano`: **$0.01 / hour** (`10,000 micro_usd/hr`, 15s min = `42 micro_usd`) — Cohere Transcribe 2.0 Nano enhanced and accelerated by MachSTT
+  - `cohere-transcribe-2`: **$0.03 / hour** (`30,000 micro_usd/hr`, 15s min = `125 micro_usd`) — Cohere Transcribe 2.0 enhanced and accelerated by MachSTT
+
+## 2. Core Endpoints
+
+### A. Synchronous OpenAI-Compatible Multipart (`<= 100 MB`)
+`POST https://api.machstt.com/v1/audio/transcriptions`
+- Form fields:
+  - `file` (required): Audio file (`wav`, `flac`, `mp3`, `m4a`, `mp4`, `aac`, `ogg`, `opus`, `webm`), max `100 MB`
+  - `model` (required): `cohere-transcribe-2-nano` or `cohere-transcribe-2`
+  - `language` (optional): `auto` (default, automatic language detection) or `en | ja | ko | zh | es | fr | de | it | pt | nl | pl | vi | el | ar`
+  - `transcript_mode` (optional): `verbatim` (default) | `clean` (removes spoken fillers and disfluencies)
+  - `response_format` (optional): `json` (default, `{"text": "..."}`) | `verbose_json` (`language`, `duration`, `segments[]`, and optional `words[]`) | `text` | `srt` | `vtt`
+  - `timestamp_granularities[]` (optional): `segment` (natural phrase/sentence timestamps) and/or `word` (10ms word-level timestamps `words: [{ word, start, end }]`, $0 surcharge)
+
+```python
+from openai import OpenAI
+
+client = OpenAI(api_key="sk_live_...", base_url="https://api.machstt.com/v1")
+with open("audio.m4a", "rb") as f:
+    tx = client.audio.transcriptions.create(
+        model="cohere-transcribe-2",
+        file=f,
+        response_format="verbose_json",
+        timestamp_granularities=["word", "segment"],
+    )
+print(tx.text, tx.words[:3])
+```
+
+### B. Synchronous HTTPS URL Transcription (`<= 100 MB`)
+`POST https://api.machstt.com/v1/run/{model}`
+- JSON body: `{ "audio_url": "https://...", "language": "auto", "transcript_mode": "verbatim", "response_format": "verbose_json", "timestamp_granularities": ["word", "segment"] }`
+
+### C. Asynchronous Large-File Upload + Queue (`<= 1 GB` / up to 4 hours)
+1. `POST https://api.machstt.com/v1/storage/upload` with `{ "content_length": <exact_bytes> }` to obtain a temporary 15-minute presigned `PUT` URL and `upload_key`.
+2. `PUT <upload_url>` with the exact `Content-Length` header and raw audio binary.
+3. `POST https://api.machstt.com/v1/queue/{model}` with `{ "upload_key": "<upload_key>", "delete_on_read": true }` (or `"audio_url"`, plus optional `"webhook_url"`).
+4. Poll `GET https://api.machstt.com/v1/queue/requests/{requestId}` (`202` while processing, `200` on completion and deleted immediately when `delete_on_read=true`, `410 Gone` thereafter).
+5. **Webhook Signature Verification (Zero-Downtime Rotation Ready)**: `X-Webhook-Signature: t=<unix_sec>,v1=<hex_hmac>[,v1=<prev_hex_hmac>]`. During the default 24-hour key-rotation grace period, both the new and previous `v1=` HMAC-SHA256 signatures over `"{t}.{raw_body}"` are sent; verify that at least one `v1=` tag matches via `hmac.compare_digest`.
+
+### D. Programmatic Prepaid Balance Monitoring (API Flag Only — Zero Outbound Emails)
+`GET https://api.machstt.com/v1/billing/balance`
+- Returns `available_micro_usd`, `available_usd`, `active_held_micro_usd`, `tier`, `low_balance_threshold_micro_usd`, `low_balance_alert` (boolean flag — MachSTT never uses third-party email subprocessors or sends automated low-balance emails), and `active_grants` (lot-by-lot remaining balance and expiration timestamps).
+- Every transcription response also returns `X-Cost-Micro-Usd`, `X-Balance-Remaining-Micro-Usd`, `X-Audio-Decode-Ms`, and `X-Gpu-Inference-Ms`.
+
+## 3. Metering, Formal Horizon Guarantees & Abuse-Prevention Rules
+- `billable_seconds = max(15, ceil(decoded_pcm_16khz_samples / 16000))`
+- `cost_micro_usd = floor((billable_seconds * rate_per_hour_micro_usd + 3599) / 3600)`
+- **Exact Horizon Multi-Lot Reservation (Lean 4 `reserveHold_exact_iff` + `selectHoldExpiry`)**: Concurrent holds evaluate the exact minimum unencumbered balance across critical lot-expiry boundaries in `[now, hold_expiry)` (zero multi-lot false `402` rejections) and dynamically clamp async queue hold TTL down to remaining grant lifetime whenever `>= 5 minutes` remain.
+- All upstream `5xx` errors and pre-decode `4xx` parameter errors charge **$0**.
+- To prevent low-balance Economic DoS loops, submitting audio whose decoded length exceeds your remaining wallet allowance (`402 insufficient_credits_for_duration`) or 3+ repeated corrupt media payloads (`422`) within 10 minutes deducts the 15-second minimum inspection fee (`42` or `125 micro_usd`).
+- **Usage Tiers & Concurrency**:
+  - `free` (Free, $0 ($0.25 free credit on sign-up)): `1` concurrent, `10 RPM`, `50/day`, up to `4h` audio
+  - `tier_1` (Tier 1, $5+ cumulative prepaid): `16` concurrent, `120 RPM`, `20,000/day`, up to `4h` audio
+  - `tier_2` (Tier 2, $50+ cumulative prepaid): `40` concurrent, `300 RPM`, `60,000/day`, up to `4h` audio
+  - `tier_3` (Tier 3, $100+ cumulative prepaid): `80` concurrent, `600 RPM`, `150,000/day`, up to `4h` audio
+  - `tier_4` (Tier 4, $250+ cumulative prepaid): `160` concurrent, `1,200 RPM`, `400,000/day`, up to `4h` audio
+  - `tier_5` (Tier 5, $1,000+ cumulative prepaid): `320` concurrent, `3,000 RPM`, `1,000,000/day`, up to `4h` audio

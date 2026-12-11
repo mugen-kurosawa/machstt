@@ -1,0 +1,1611 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MachSTT Zero-Data-Retention Speech-to-Text API",
+    "version": "1.1.0",
+    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text API with strict Zero Data Retention.",
+    "contact": {
+      "name": "Mugen Studio Inc. (無限スタジオ株式会社)",
+      "email": "machstt@mugen-studio.com",
+      "url": "https://machstt.com/trust"
+    },
+    "license": {
+      "name": "Commercial Terms of Service (Models derived from Cohere Transcribe 2 under Apache-2.0)",
+      "url": "https://machstt.com/terms"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.machstt.com",
+      "description": "Primary Production HTTPS API Gateway"
+    },
+    {
+      "url": "https://machstt.com",
+      "description": "Unified Portal & Edge Gateway"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sk_live_<token>"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ModelItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "created",
+          "owned_by",
+          "price_per_hour_usd"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "cohere-transcribe-2-nano",
+              "cohere-transcribe-2"
+            ]
+          },
+          "object": {
+            "type": "string",
+            "const": "model"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "owned_by": {
+            "type": "string"
+          },
+          "price_per_hour_usd": {
+            "type": "number"
+          }
+        }
+      },
+      "ModelListResponse": {
+        "type": "object",
+        "required": [
+          "object",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelItem"
+            }
+          }
+        }
+      },
+      "TranscriptSegment": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "TranscriptWord": {
+        "type": "object",
+        "required": [
+          "word",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "word": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          }
+        }
+      },
+      "OpenAiJsonTranscript": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "OpenAiVerboseJsonTranscript": {
+        "type": "object",
+        "required": [
+          "task",
+          "language",
+          "duration",
+          "text",
+          "segments"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "const": "transcribe"
+          },
+          "language": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSegment"
+            }
+          },
+          "words": {
+            "type": "array",
+            "description": "10ms word-level timestamps returned when `timestamp_granularities` includes `word`.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptWord"
+            }
+          }
+        }
+      },
+      "BalanceResponse": {
+        "type": "object",
+        "required": [
+          "org_id",
+          "tier",
+          "suspended",
+          "available_micro_usd",
+          "available_usd",
+          "active_held_micro_usd",
+          "low_balance_threshold_micro_usd",
+          "low_balance_alert",
+          "active_grants"
+        ],
+        "properties": {
+          "org_id": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "tier_1",
+              "tier_2",
+              "tier_3",
+              "tier_4",
+              "tier_5"
+            ]
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "available_micro_usd": {
+            "type": "integer"
+          },
+          "available_usd": {
+            "type": "number"
+          },
+          "active_held_micro_usd": {
+            "type": "integer"
+          },
+          "total_remaining_micro_usd": {
+            "type": "integer"
+          },
+          "cumulative_paid_micro_usd": {
+            "type": "integer"
+          },
+          "low_balance_threshold_micro_usd": {
+            "type": "integer"
+          },
+          "low_balance_alert": {
+            "type": "boolean",
+            "description": "API/Console low-balance indicator flag (no automated outbound emails are sent)."
+          },
+          "nearest_expiry_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "active_grants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "source",
+                "original_micro_usd",
+                "remaining_micro_usd",
+                "expires_at_ms",
+                "created_at_ms"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "trial",
+                    "polar",
+                    "admin"
+                  ]
+                },
+                "original_micro_usd": {
+                  "type": "integer"
+                },
+                "remaining_micro_usd": {
+                  "type": "integer"
+                },
+                "expires_at_ms": {
+                  "type": "integer"
+                },
+                "created_at_ms": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TranscriptionEnvelope": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "model",
+          "language",
+          "duration_s",
+          "billable_seconds",
+          "cost_micro_usd",
+          "text",
+          "segments"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "cohere-transcribe-2-nano",
+              "cohere-transcribe-2"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "duration_s": {
+            "type": "number"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "billable_seconds": {
+            "type": "integer"
+          },
+          "cost_micro_usd": {
+            "type": "integer"
+          },
+          "remaining_available_micro_usd": {
+            "type": "integer"
+          },
+          "process_ms": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSegment"
+            }
+          },
+          "words": {
+            "type": "array",
+            "description": "10ms word-level timestamps returned when `timestamp_granularities` includes `word`.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptWord"
+            }
+          },
+          "formatted": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Rendered SRT/VTT/plain string when requested"
+          },
+          "formatted_content_type": {
+            "type": "string"
+          }
+        }
+      },
+      "QueueEnqueueResponse": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "status",
+          "model",
+          "status_url",
+          "response_url"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "const": "queued"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "cohere-transcribe-2-nano",
+              "cohere-transcribe-2"
+            ]
+          },
+          "status_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "response_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "QueueJobStatusResponse": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "model",
+          "status",
+          "delivery_mode",
+          "created_at"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "cohere-transcribe-2-nano",
+              "cohere-transcribe-2"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "completed",
+              "failed"
+            ]
+          },
+          "delivery_mode": {
+            "type": "string",
+            "enum": [
+              "poll",
+              "webhook"
+            ]
+          },
+          "webhook_status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "audio_duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "billable_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cost_micro_usd": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "completed_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "QueueInProgressResponse": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "status"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/models": {
+      "get": {
+        "operationId": "listModels",
+        "summary": "List available transcription models and hourly USD pricing",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAI-compatible model list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/balance": {
+      "get": {
+        "operationId": "getBillingBalance",
+        "summary": "Inspect real-time prepaid wallet balance and FIFO credit lots",
+        "responses": {
+          "200": {
+            "description": "Wallet balance in micro_usd and active credit lots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/transcriptions": {
+      "post": {
+        "operationId": "createTranscription",
+        "summary": "OpenAI-compatible synchronous multipart transcription (up to 100 MB)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "model"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "model": {
+                    "type": "string",
+                    "enum": [
+                      "cohere-transcribe-2-nano",
+                      "cohere-transcribe-2"
+                    ]
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "en",
+                      "ja",
+                      "ko",
+                      "zh",
+                      "es",
+                      "fr",
+                      "de",
+                      "it",
+                      "pt",
+                      "nl",
+                      "pl",
+                      "vi",
+                      "el",
+                      "ar"
+                    ]
+                  },
+                  "transcript_mode": {
+                    "type": "string",
+                    "enum": [
+                      "verbatim",
+                      "clean"
+                    ]
+                  },
+                  "response_format": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "verbose_json",
+                      "text",
+                      "srt",
+                      "vtt"
+                    ]
+                  },
+                  "timestamp_granularities[]": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "segment",
+                        "word"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcription output (`json`/`verbose_json` object, or plain text / SRT / VTT string) with metering headers",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Unique request identifier (`req_...`)"
+              },
+              "X-Model-Id": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "cohere-transcribe-2-nano",
+                    "cohere-transcribe-2"
+                  ]
+                },
+                "description": "Resolved model identifier"
+              },
+              "X-Resolved-Language": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Detected or requested ISO language code"
+              },
+              "X-Audio-Duration-Seconds": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Exact decoded 16 kHz PCM duration in seconds"
+              },
+              "X-Billable-Seconds": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Billable seconds (15s minimum, 1s ceiling)"
+              },
+              "X-Cost-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Settled cost in micro-USD (1 USD = 1,000,000 micro_usd)"
+              },
+              "X-Balance-Remaining-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Remaining available wallet credits in micro-USD"
+              },
+              "X-Audio-Decode-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Container FFmpeg/WAV decode latency in milliseconds"
+              },
+              "X-Gpu-Inference-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Pure GPU inference latency in milliseconds"
+              },
+              "X-Gpu-Process-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Total GPU worker compute time in milliseconds"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OpenAiJsonTranscript"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OpenAiVerboseJsonTranscript"
+                    }
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "description": "Plain text or SRT transcript (`response_format=text|srt`)"
+                }
+              },
+              "text/vtt": {
+                "schema": {
+                  "type": "string",
+                  "description": "WebVTT subtitle transcript (`response_format=vtt`)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credits (`X-Inspection-Fee-Micro-Usd` set if over-budget decode ran)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Uploaded file exceeds 100 MB synchronous limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported or corrupt media container",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate or concurrency limit exceeded (see `Retry-After` header)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream GPU worker unreachable ($0 charged)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/{model}": {
+      "post": {
+        "operationId": "runUrlTranscription",
+        "summary": "Synchronous transcription from an HTTPS audio_url (up to 100 MB)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cohere-transcribe-2-nano",
+                "cohere-transcribe-2"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "audio_url"
+                ],
+                "properties": {
+                  "audio_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "en",
+                      "ja",
+                      "ko",
+                      "zh",
+                      "es",
+                      "fr",
+                      "de",
+                      "it",
+                      "pt",
+                      "nl",
+                      "pl",
+                      "vi",
+                      "el",
+                      "ar"
+                    ]
+                  },
+                  "transcript_mode": {
+                    "type": "string",
+                    "enum": [
+                      "verbatim",
+                      "clean"
+                    ]
+                  },
+                  "response_format": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "verbose_json",
+                      "text",
+                      "srt",
+                      "vtt"
+                    ]
+                  },
+                  "timestamp_granularities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "segment",
+                        "word"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured transcription envelope",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Unique request identifier (`req_...`)"
+              },
+              "X-Model-Id": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "cohere-transcribe-2-nano",
+                    "cohere-transcribe-2"
+                  ]
+                },
+                "description": "Resolved model identifier"
+              },
+              "X-Resolved-Language": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Detected or requested ISO language code"
+              },
+              "X-Audio-Duration-Seconds": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Exact decoded 16 kHz PCM duration in seconds"
+              },
+              "X-Billable-Seconds": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Billable seconds (15s minimum, 1s ceiling)"
+              },
+              "X-Cost-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Settled cost in micro-USD (1 USD = 1,000,000 micro_usd)"
+              },
+              "X-Balance-Remaining-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Remaining available wallet credits in micro-USD"
+              },
+              "X-Audio-Decode-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Container FFmpeg/WAV decode latency in milliseconds"
+              },
+              "X-Gpu-Inference-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Pure GPU inference latency in milliseconds"
+              },
+              "X-Gpu-Process-Ms": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Total GPU worker compute time in milliseconds"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid model, URL, language, or request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credits (`X-Inspection-Fee-Micro-Usd` set if over-budget decode ran)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON payload or remote audio exceeds wallet-backed synchronous URL limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported, unreachable, or corrupt media container",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate or concurrency limit exceeded (see `Retry-After` header)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream GPU worker unreachable ($0 charged)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/storage/upload": {
+      "post": {
+        "operationId": "createEphemeralUploadUrl",
+        "summary": "Create a 15-minute presigned PUT URL for uploading large audio files up to 1 GB",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content_length"
+                ],
+                "properties": {
+                  "content_length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1073741824
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presigned PUT URL and ephemeral upload_key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "upload_url",
+                    "upload_key",
+                    "expires_in",
+                    "max_bytes",
+                    "zdr_policy"
+                  ],
+                  "properties": {
+                    "upload_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "upload_key": {
+                      "type": "string"
+                    },
+                    "content_length": {
+                      "type": "integer"
+                    },
+                    "required_headers": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "max_bytes": {
+                      "type": "integer"
+                    },
+                    "zdr_policy": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON or missing integer `content_length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credits to upload audio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_length` exceeds wallet-backed upload allowance (max 1 GB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or pending unconsumed upload slot cap exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queue/{model}": {
+      "post": {
+        "operationId": "enqueueAsyncTranscription",
+        "summary": "Enqueue asynchronous long-form transcription (up to 4 hours / 1 GB)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cohere-transcribe-2-nano",
+                "cohere-transcribe-2"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "anyOf": [
+                  {
+                    "required": [
+                      "upload_key"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "audio_url"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "upload_key": {
+                    "type": "string"
+                  },
+                  "audio_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "webhook_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "en",
+                      "ja",
+                      "ko",
+                      "zh",
+                      "es",
+                      "fr",
+                      "de",
+                      "it",
+                      "pt",
+                      "nl",
+                      "pl",
+                      "vi",
+                      "el",
+                      "ar"
+                    ]
+                  },
+                  "transcript_mode": {
+                    "type": "string",
+                    "enum": [
+                      "verbatim",
+                      "clean"
+                    ]
+                  },
+                  "response_format": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "verbose_json",
+                      "text",
+                      "srt",
+                      "vtt"
+                    ]
+                  },
+                  "timestamp_granularities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "segment",
+                        "word"
+                      ]
+                    }
+                  },
+                  "delete_on_read": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued job metadata and polling URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEnqueueResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid model, URL, language, or missing audio source (`upload_key` / `audio_url`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credits (or credits expire in < 5 minutes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended or `upload_key` belongs to another organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Uploaded R2 audio object not found or already consumed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON body or uploaded R2 object exceeds wallet-backed queue allowance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate or concurrency limit exceeded (see `Retry-After` header)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Queue transport temporarily unavailable ($0 charged)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queue/requests/{requestId}/status": {
+      "get": {
+        "operationId": "getAsyncTranscriptionStatus",
+        "summary": "Check asynchronous job status and webhook delivery code",
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job status metadata without customer URLs or transcript text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueJobStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job `requestId` not found for this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queue/requests/{requestId}": {
+      "get": {
+        "operationId": "getAsyncTranscriptionResult",
+        "summary": "Fetch completed transcript (atomically deleted on first GET when delete_on_read=true)",
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed transcript JSON with X-ZDR-Purged header",
+            "headers": {
+              "X-ZDR-Purged": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "pending_sweep",
+                    "ttl_1h"
+                  ]
+                }
+              },
+              "X-Balance-Remaining-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cost-Micro-Usd": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Billable-Seconds": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionEnvelope"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Still queued or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueInProgressResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization account suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job `requestId` not found for this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Already purged after first read, TTL expiry, or direct webhook delivery",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Asynchronous transcription job failed (see `error` code and message)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

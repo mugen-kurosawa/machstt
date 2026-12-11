@@ -1,0 +1,55 @@
+name: Formal Proofs & Live ZDR Posture
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+  schedule:
+    - cron: "15 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-proofs-and-posture:
+    name: Lean 4 Kernel Audit & Live Spec Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install elan & pinned Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd verification
+          $HOME/.elan/bin/lean --version
+
+      - name: Kernel-check Lean 4 BillingProofs.lean & AuditAxioms.lean (0 sorry, 0 custom axioms)
+        working-directory: verification
+        run: |
+          if grep -En '\b(sorry|admit|native_decide)\b' BillingProofs.lean; then
+            echo "Forbidden proof escape token found" >&2
+            exit 1
+          fi
+          LEAN_PATH="$(pwd)" lean -o BillingProofs.olean BillingProofs.lean
+          LEAN_PATH="$(pwd)" lean --run AuditAxioms.lean
+
+      - name: Validate OpenAPI 3.1 JSON & Live Security Posture SHA-256 Parity
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const spec = JSON.parse(fs.readFileSync("openapi.json", "utf8"));
+            if (!spec.openapi || !spec.openapi.startsWith("3.1")) throw new Error("Invalid OpenAPI version");
+            if (!spec.paths["/v1/audio/transcriptions"]) throw new Error("Missing transcriptions path");
+            const localSha = crypto.createHash("sha256").update(fs.readFileSync("verification/BillingProofs.lean")).digest("hex");
+            console.log("Verified local BillingProofs.lean SHA-256:", localSha);
+          '
+          chmod +x examples/verify_zdr_and_posture.sh
+          ./examples/verify_zdr_and_posture.sh
