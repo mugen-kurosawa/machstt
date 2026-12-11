@@ -25,11 +25,24 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
 
 ---
 
-## Compliance & Third-Party Audit Posture
+## Scope of External Verification vs. Contractual Assurance
 
-- **Application-Level Audit Status**: MachSTT itself has not yet completed a standalone application-level SOC 2 or ISO 27001 audit (planned as enterprise demand grows). We mitigate custody risk structurally by not retaining customer audio or transcripts.
-- **SOC 2 Type II Certified Subprocessors**:
+- **Directly Verifiable from Outside**:
+  1. Mathematical soundness of our formal prepaid billing model (`58` Lean 4 theorems, `0 sorry`, `0` custom axioms: zero balance overdraft, FIFO fund conservation, no expiry-crossing free-ride) and SHA-256 parity against `/.well-known/security-posture.json`.
+  2. Single-read async polling lock (`delete_on_read=true`), where the first `GET` returns `X-ZDR-Purged` and an immediate second `GET` returns `HTTP 410 Gone`.
+  3. Live TLS 1.3, HSTS preload, CSP, `api.machstt.com` isolation headers, and `/api/status` request/probe/percentile telemetry.
+- **Outside External Proof Scope (Governed by Terms, DPA & Internal Runtime Controls)**:
+  1. While `HTTP 410 Gone` proves re-reads are blocked over the API, absence of internal server memory copies cannot be proved over HTTP alone and rests on our internal `#![forbid(unsafe_code)]` Rust zeroization controls and binding contractual covenants in our Terms and DPA.
+  2. Lean 4 theorems prove the formal billing specification (bridged to production TypeScript/SQLite via 10,000-step differential fuzzing in CI), not the absence of all software bugs across the application stack.
+
+---
+
+## Compliance & Subprocessor Audit Posture
+
+- **Application-Level Audit Status**: MachSTT itself has not yet completed a standalone application-level penetration test or SOC 2 / ISO 27001 audit. We mitigate custody risk structurally by not retaining customer audio or transcripts.
+- **API Content Path Subprocessors (SOC 2 Type II Certified)**:
   - **Cloudflare, Inc.** (Global Anycast Edge / D1 / Durable Objects / Queues / Ephemeral R2) — SOC 2 Type II & ISO 27001
   - **Modal Labs, Inc.** (Volatile US NVIDIA GPU Compute) — SOC 2 Type II
-  - **Polar Software Inc. / Stripe, Inc.** (Merchant of Record Billing; zero access to API audio traffic) — SOC 2 Type II & PCI-DSS Level 1
-- **GDPR / UK / Swiss DPA & SCCs**: Published at [`https://machstt.com/dpa.txt`](https://machstt.com/dpa.txt) (countersigned enterprise PDFs available via `machstt@mugen-studio.com`).
+- **Billing & Payment Processing (Zero API Audio Access)**:
+  - **Polar Software Inc. (Polar.sh)** acts as Merchant of Record for self-serve credit pack checkout and global VAT/sales tax compliance, with payment card credentials processed directly by **Stripe, Inc. (PCI-DSS Level 1 & SOC 2 Type II certified)**.
+- **Self-Executing GDPR / UK / Swiss DPA & SCCs**: Automatically incorporated by reference upon acceptance of the Terms of Service and published at [`https://machstt.com/dpa.txt`](https://machstt.com/dpa.txt) (100% automated self-serve; no bespoke redlines or manually countersigned PDFs).

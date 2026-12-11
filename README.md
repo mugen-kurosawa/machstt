@@ -14,9 +14,10 @@ This public repository contains **developer integration artifacts and independen
 
 - [`openapi.json`](./openapi.json) — OpenAPI 3.1 specification (`https://api.machstt.com/openapi.json`)
 - [`llms.txt`](./llms.txt) — Machine-readable LLM & coding-agent reference (`https://machstt.com/llms.txt`)
+- [`benchmarks/tokyo_to_useast_e2e_latency.json`](./benchmarks/tokyo_to_useast_e2e_latency.json) & [`examples/benchmark_e2e_latency.py`](./examples/benchmark_e2e_latency.py) — Raw measured end-to-end HTTP wall-clock latency from Tokyo, Japan across the Pacific to US East NVIDIA L4 GPUs (10s to 1-hour speech) + zero-dependency reproduction script
 - [`verification/BillingProofs.lean`](./verification/BillingProofs.lean) & [`verification/AuditAxioms.lean`](./verification/AuditAxioms.lean) — Kernel-checked **Lean 4** formal proofs (`58` theorems, `0 sorry`, `0` custom axioms) of prepaid per-second metering, multi-lot horizon reservation (`reserveHold_exact_iff`), FIFO expiration conservation, and zero expiry free-ride (`https://api.machstt.com/BillingProofs.lean`)
 - [`examples/`](./examples) — Copy-pasteable Python & TypeScript OpenAI SDK quickstarts and live Zero-Data-Retention verification scripts
-- [`SECURITY.md`](./SECURITY.md) — Responsible disclosure policy (`machstt@mugen-studio.com`), subprocessor SOC 2 Type II coverage, and live cryptographic verification guide
+- [`SECURITY.md`](./SECURITY.md) — Responsible disclosure policy (`machstt@mugen-studio.com`), verification scope boundaries, subprocessor SOC 2 Type II coverage, and live cryptographic verification guide
 
 ---
 
@@ -77,7 +78,28 @@ console.log(tx.text);
 
 - **Supported Languages (14 + `auto` LID)**: `en`, `ja`, `ko`, `zh`, `es`, `fr`, `de`, `it`, `pt`, `nl`, `pl`, `vi`, `el`, `ar`.
 - **Formats & Features**: `json`, `verbose_json`, `text`, `srt`, `vtt`, `transcript_mode` (`verbatim` | `clean`), 10ms `word` & natural phrase `segment` timestamps (`$0` surcharge), up to `100 MB` zero-buffer sync and `1 GB / 4 hours` async queue.
-- **v1 Scope**: Purpose-built for pre-recorded file and batch transcription. Live WebSocket streaming and speaker diarization are not included in v1.
+- **v1 Scope & Self-Serve Model**: Purpose-built for pre-recorded file and batch transcription (live WebSocket streaming and speaker diarization are not included in v1). Delivered 100% automated self-serve for developers and businesses (18+); Mainland China (PRC, excluding Hong Kong & Taiwan) and sanctioned territories are excluded.
+
+---
+
+## Measured End-to-End Client Wall-Clock Latency (Tokyo Client -> US East GPU)
+
+While `1.3s / hr (2,618x)` and `4.3s / hr (832x)` describe sustained GPU inference throughput on decoded audio, developers care most about **full end-to-end HTTP round-trip time** (TLS upload + container audio decode + GPU inference + JSON download).
+
+Below are live production measurements from **Tokyo, Japan (`NRT` Edge -> US East NVIDIA L4)** using `32 kbps` AAC (`.m4a`) speech clips (raw log in [`benchmarks/tokyo_to_useast_e2e_latency.json`](./benchmarks/tokyo_to_useast_e2e_latency.json); reproduce from your own location with `MACHSTT_API_KEY=sk_live_... python3 examples/benchmark_e2e_latency.py`):
+
+| Audio Duration (`.m4a` Size) | Model | Client Wall-Clock (Tokyo -> US, Warm) | Server Audio Decode (`X-Audio-Decode-Ms`) | Pure GPU Inference (`X-Gpu-Inference-Ms`) |
+| :--- | :--- | :---: | :---: | :---: |
+| **10 sec** (`47 KB`) | `cohere-transcribe-2-nano` | **1.06 – 1.26 s** | `5 ms` | `91 – 97 ms` |
+| **1 min** (`254 KB`) | `cohere-transcribe-2-nano` | **1.54 – 2.04 s** | `30 ms` | `299 – 480 ms` |
+| **10 min** (`2.49 MB`) | `cohere-transcribe-2-nano` | **3.90 s** | `328 ms` | `1.36 s` |
+| **1 hour** (`14.9 MB`) | `cohere-transcribe-2-nano` | **8.24 s** | `1.91 s` | `2.61 s` |
+| **10 sec** (`47 KB`) | `cohere-transcribe-2` (2B) | **0.83 – 1.52 s** | `6 ms` | `158 – 163 ms` |
+| **1 min** (`254 KB`) | `cohere-transcribe-2` (2B) | **1.96 – 2.15 s** | `30 ms` | `447 – 605 ms` |
+| **10 min** (`2.49 MB`) | `cohere-transcribe-2` (2B) | **4.62 s** | `334 ms` | `1.95 s` |
+| **1 hour** (`14.9 MB`) | `cohere-transcribe-2` (2B) | **12.63 s** | `1.93 s` | `5.69 s` |
+
+> **Cold-Start Disclosure**: When a GPU pool has been completely idle (`>60s` with zero traffic) and scaled to zero, container snapshot restore adds `~12s` (Nano) or `~23s` (2B) to the first request only; all subsequent active requests respond at warm latency.
 
 ---
 
