@@ -28,12 +28,11 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
 ## Scope of External Verification vs. Contractual Assurance
 
 - **Directly Verifiable from Outside**:
-  1. Mathematical soundness of our formal prepaid billing model (`58` Lean 4 theorems, `0 sorry`, `0` custom axioms: zero balance overdraft, FIFO fund conservation, no expiry-crossing free-ride) and SHA-256 parity against `/.well-known/security-posture.json`.
-  2. Single-read async polling lock (`delete_on_read=true`), where the first `GET` returns `X-ZDR-Purged` and an immediate second `GET` returns `HTTP 410 Gone`.
-  3. Live TLS 1.3, HSTS preload, CSP, `api.machstt.com` isolation headers, and `/api/status` request/probe/percentile telemetry.
-- **Outside External Proof Scope (Governed by Terms, DPA & Internal Runtime Controls)**:
-  1. While `HTTP 410 Gone` proves re-reads are blocked over the API, absence of internal server memory copies cannot be proved over HTTP alone and rests on our internal `#![forbid(unsafe_code)]` Rust zeroization controls and binding contractual covenants in our Terms and DPA.
-  2. Lean 4 theorems prove the formal billing specification (bridged to production TypeScript/SQLite via 10,000-step differential fuzzing in CI), not the absence of all software bugs across the application stack.
+  1. Single-read async polling lock (`delete_on_read=true`), where the first `GET` returns `X-ZDR-Purged` and an immediate second `GET` returns `HTTP 410 Gone`.
+  2. Live `/.well-known/security-posture.json` ZDR TTL manifest, TLS 1.3, HSTS preload, CSP, and `api.machstt.com` isolation headers.
+  3. Live `/api/status` request counts, 5-minute synthetic probe pass rates, and `p50` / `p95` latency histograms.
+- **Outside External HTTP Proof Scope (Governed by Terms, DPA & Internal Runtime Controls)**:
+  1. While `HTTP 410 Gone` proves re-reads are blocked over the API, absence of internal server memory copies or absence of all software bugs cannot be proved over HTTP alone. Those guarantees rest on our internal `#![forbid(unsafe_code)]` Rust zeroization and `RLIMIT_CORE=0` runtime controls, backed by binding contractual covenants in our Terms of Service and DPA.
 
 ---
 

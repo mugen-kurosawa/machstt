@@ -1,27 +1,24 @@
-# MachSTT — Official SDK Cookbook & Verifiable Security Proofs
+# MachSTT — Official OpenAI SDK Cookbook, OpenAPI Spec & Latency Benchmarks
 
-[![Formal Proofs & Live ZDR Posture](https://github.com/mugen-kurosawa/machstt/actions/workflows/verify.yml/badge.svg)](https://github.com/mugen-kurosawa/machstt/actions/workflows/verify.yml)
+**MachSTT** ([https://machstt.com](https://machstt.com)) is an ultra-fast, Zero-Data-Retention (ZDR) Speech-to-Text API platform serving Apache-2.0 **Cohere Transcribe 2.0** (`$0.03/hr`) and **Cohere Transcribe 2.0 Nano** (`$0.01/hr`) through an OpenAI-compatible REST endpoint (`https://api.machstt.com/v1`), with native **10ms word-level timestamps** across 14 languages at `$0` surcharge.
 
-**MachSTT** ([https://machstt.com](https://machstt.com)) is an ultra-fast, Zero-Data-Retention (ZDR) Speech-to-Text API platform serving Apache-2.0 **Cohere Transcribe 2.0** (`$0.03/hr`) and **Cohere Transcribe 2.0 Nano** (`$0.01/hr`) through a drop-in OpenAI-compatible REST endpoint (`https://api.machstt.com/v1`), with native **10ms word-level timestamps** across 14 languages at `$0` surcharge.
-
-> **日本語概要**: **MachSTT**（[https://machstt.com](https://machstt.com)）は、**無限スタジオ株式会社**（東京都渋谷区 / 国税庁法人番号: `9011001176126` / 代表取締役 黒澤 晴貴 / [https://mugen-studio.com](https://mugen-studio.com)）が開発・運営する Zero Data Retention（音声・テキスト非保存）の超高速文字起こし API です。OpenAI SDK の `base_url` を1行差し替えるだけで、1時間の音声を約1.3秒・`$0.01` から処理できます。
+> **日本語概要**: **MachSTT**（[https://machstt.com](https://machstt.com)）は、**無限スタジオ株式会社**（東京都渋谷区 / 国税庁法人番号: `9011001176126` / 代表取締役 黒澤 晴貴 / [https://mugen-studio.com](https://mugen-studio.com)）が開発・運営する Zero Data Retention（音声・テキスト永続非保存）の超高速文字起こし API です。公式 OpenAI SDK（`base_url` と `model` を指定）がそのまま使え、東京からの太平洋越し通信・デコード込み実測でも1時間の音声を約8秒（GPU推論 2.6秒）・`$0.01` から変換できます。
 
 ---
 
 ## Repository Scope
 
-This public repository contains **developer integration artifacts and independently verifiable security/billing proofs**:
+This public repository contains **developer integration specs, SDK quickstarts, and reproducible end-to-end latency benchmarks**:
 
 - [`openapi.json`](./openapi.json) — OpenAPI 3.1 specification (`https://api.machstt.com/openapi.json`)
 - [`llms.txt`](./llms.txt) — Machine-readable LLM & coding-agent reference (`https://machstt.com/llms.txt`)
 - [`benchmarks/tokyo_to_useast_e2e_latency.json`](./benchmarks/tokyo_to_useast_e2e_latency.json) & [`examples/benchmark_e2e_latency.py`](./examples/benchmark_e2e_latency.py) — Raw measured end-to-end HTTP wall-clock latency from Tokyo, Japan across the Pacific to US East NVIDIA L4 GPUs (10s to 1-hour speech) + zero-dependency reproduction script
-- [`verification/BillingProofs.lean`](./verification/BillingProofs.lean) & [`verification/AuditAxioms.lean`](./verification/AuditAxioms.lean) — Kernel-checked **Lean 4** formal proofs (`58` theorems, `0 sorry`, `0` custom axioms) of prepaid per-second metering, multi-lot horizon reservation (`reserveHold_exact_iff`), FIFO expiration conservation, and zero expiry free-ride (`https://api.machstt.com/BillingProofs.lean`)
-- [`examples/`](./examples) — Copy-pasteable Python & TypeScript OpenAI SDK quickstarts and live Zero-Data-Retention verification scripts
-- [`SECURITY.md`](./SECURITY.md) — Responsible disclosure policy (`machstt@mugen-studio.com`), verification scope boundaries, subprocessor SOC 2 Type II coverage, and live cryptographic verification guide
+- [`examples/`](./examples) — Copy-pasteable Python & TypeScript OpenAI SDK quickstarts and live Zero-Data-Retention posture check scripts
+- [`SECURITY.md`](./SECURITY.md) — Responsible disclosure policy (`machstt@mugen-studio.com`), verification scope boundaries, and subprocessor SOC 2 Type II coverage
 
 ---
 
-## 1-Minute Quickstart (OpenAI SDK Drop-In)
+## 1-Minute Quickstart (Official OpenAI SDK)
 
 ### Python (`openai`)
 
@@ -71,10 +68,10 @@ console.log(tx.text);
 
 ## Models, Pricing & Honest v1 Scope
 
-| Model ID | Base Open-Weight Model (Apache-2.0) | Price (USD) | Sustained Throughput | Best For |
+| Model ID | Base Open-Weight Model (Apache-2.0) | Price (USD) | Measured 1h Speech Speed | Best For |
 | :--- | :--- | :--- | :--- | :--- |
-| `cohere-transcribe-2-nano` | `CohereLabs/cohere-transcribe-2.0-nano` | **$0.01 / hour** (`42 micro_usd` 15s min) | ~2,618x real-time (~1.3s / hr) | High-volume archives, drafts, cost-critical pipelines |
-| `cohere-transcribe-2` | `CohereLabs/cohere-transcribe-2.0` | **$0.03 / hour** (`125 micro_usd` 15s min) | ~832x real-time | Meetings, interviews, Japanese/multilingual domain terms |
+| `cohere-transcribe-2-nano` | `CohereLabs/cohere-transcribe-2.0-nano` | **$0.01 / hour** (`42 micro_usd` 15s min) | **8.24s E2E** (`2.61s` GPU / `1,380x`) | High-volume archives, drafts, cost-critical pipelines |
+| `cohere-transcribe-2` | `CohereLabs/cohere-transcribe-2.0` | **$0.03 / hour** (`125 micro_usd` 15s min) | **12.63s E2E** (`5.69s` GPU / `630x`) | Meetings, interviews, Japanese/multilingual domain terms |
 
 - **Supported Languages (14 + `auto` LID)**: `en`, `ja`, `ko`, `zh`, `es`, `fr`, `de`, `it`, `pt`, `nl`, `pl`, `vi`, `el`, `ar`.
 - **Formats & Features**: `json`, `verbose_json`, `text`, `srt`, `vtt`, `transcript_mode` (`verbatim` | `clean`), 10ms `word` & natural phrase `segment` timestamps (`$0` surcharge), up to `100 MB` zero-buffer sync and `1 GB / 4 hours` async queue.
@@ -84,7 +81,7 @@ console.log(tx.text);
 
 ## Measured End-to-End Client Wall-Clock Latency (Tokyo Client -> US East GPU)
 
-While `1.3s / hr (2,618x)` and `4.3s / hr (832x)` describe sustained GPU inference throughput on decoded audio, developers care most about **full end-to-end HTTP round-trip time** (TLS upload + container audio decode + GPU inference + JSON download).
+Developers care about **full end-to-end HTTP round-trip time** (TLS upload + container audio decode + GPU inference + JSON download), not synthetic offline numbers.
 
 Below are live production measurements from **Tokyo, Japan (`NRT` Edge -> US East NVIDIA L4)** using `32 kbps` AAC (`.m4a`) speech clips (raw log in [`benchmarks/tokyo_to_useast_e2e_latency.json`](./benchmarks/tokyo_to_useast_e2e_latency.json); reproduce from your own location with `MACHSTT_API_KEY=sk_live_... python3 examples/benchmark_e2e_latency.py`):
 
@@ -103,24 +100,19 @@ Below are live production measurements from **Tokyo, Japan (`NRT` Edge -> US Eas
 
 ---
 
-## Independently Verifiable Security & Zero Data Retention
+## Inspecting Live Security Posture & Operational Telemetry
 
-You do not need to take marketing prose on faith. Verify every guarantee directly from your terminal:
+Verify live endpoint headers, ZDR retention TTL manifests, and rolling 14-day status directly from your terminal:
 
 ```bash
 # 1. Inspect live machine-readable security posture & corporate registration
 curl -fsS https://api.machstt.com/.well-known/security-posture.json | jq .
 
-# 2. Verify SHA-256 parity between live /BillingProofs.lean and security-posture.json
-curl -fsS https://api.machstt.com/BillingProofs.lean | shasum -a 256
-
-# 3. Check live operational status & 14-day non-5xx availability
+# 2. Check live operational status, 5-minute probes & p50/p95 latency histograms
 curl -fsS https://api.machstt.com/api/status | jq .
 
-# 4. Run Lean 4 kernel proof & axiom verification locally (requires elan / Lean 4.36.0)
-cd verification
-LEAN_PATH="$(pwd)" lean -o BillingProofs.olean BillingProofs.lean
-LEAN_PATH="$(pwd)" lean --run AuditAxioms.lean
+# 3. Run the bundled posture & TLS/HSTS check script
+bash examples/verify_zdr_and_posture.sh
 ```
 
 ---

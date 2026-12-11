@@ -5,9 +5,8 @@
 > Production Track Record: Built by the team operating Mugen Mojiokoshi (無限もじおこし, https://mugen-mojiokoshi.com) on iOS & Android; 100% bootstrapped · Contact: machstt@mugen-studio.com
 > Developer Portal & Console: https://machstt.com
 > Live System Status & Uptime: https://machstt.com/status (JSON: https://api.machstt.com/api/status)
-> Public GitHub SDK & Verification Repo: https://github.com/mugen-kurosawa/machstt
+> Official GitHub SDK & Benchmark Repo: https://github.com/mugen-kurosawa/machstt
 > OpenAPI 3.1 Spec: https://api.machstt.com/openapi.json
-> Lean 4 Formal Billing Proofs: https://machstt.com/BillingProofs.lean
 > GDPR / UK / Swiss DPA & SCCs: https://machstt.com/dpa.txt
 
 ## 1. Critical Base URL & SDK Setup
@@ -60,10 +59,10 @@ print(tx.text, tx.words[:3])
 - Returns `available_micro_usd`, `available_usd`, `active_held_micro_usd`, `tier`, `low_balance_threshold_micro_usd`, `low_balance_alert` (boolean flag — MachSTT never uses third-party email subprocessors or sends automated low-balance emails), and `active_grants` (lot-by-lot remaining balance and expiration timestamps).
 - Every transcription response also returns `X-Cost-Micro-Usd`, `X-Balance-Remaining-Micro-Usd`, `X-Audio-Decode-Ms`, and `X-Gpu-Inference-Ms`.
 
-## 3. Metering, Formal Horizon Guarantees & Abuse-Prevention Rules
+## 3. Metering, Prepaid Spend Safety & Abuse-Prevention Rules
 - `billable_seconds = max(15, ceil(decoded_pcm_16khz_samples / 16000))`
 - `cost_micro_usd = floor((billable_seconds * rate_per_hour_micro_usd + 3599) / 3600)`
-- **Exact Horizon Multi-Lot Reservation (Lean 4 `reserveHold_exact_iff` + `selectHoldExpiry`)**: Concurrent holds evaluate the exact minimum unencumbered balance across critical lot-expiry boundaries in `[now, hold_expiry)` (zero multi-lot false `402` rejections) and dynamically clamp async queue hold TTL down to remaining grant lifetime whenever `>= 5 minutes` remain.
+- **Multi-Lot Prepaid Reservation**: Concurrent holds evaluate the minimum unencumbered balance across credit lot expiry boundaries in `[now, hold_expiry)` so your wallet can never overdraft, and dynamically clamp async queue hold TTL down to remaining grant lifetime whenever `>= 5 minutes` remain.
 - All upstream `5xx` errors and pre-decode `4xx` parameter errors charge **$0**.
 - To prevent low-balance Economic DoS loops, submitting audio whose decoded length exceeds your remaining wallet allowance (`402 insufficient_credits_for_duration`) or 3+ repeated corrupt media payloads (`422`) within 10 minutes deducts the 15-second minimum inspection fee (`42` or `125 micro_usd`).
 - **Usage Tiers & Concurrency**:
