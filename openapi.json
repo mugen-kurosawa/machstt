@@ -154,6 +154,7 @@
       },
       "OpenAiJsonTranscript": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "text"
         ],
@@ -259,6 +260,33 @@
               "integer",
               "null"
             ]
+          },
+          "limits": {
+            "type": "object",
+            "required": [
+              "max_concurrent",
+              "requests_per_minute",
+              "requests_per_day",
+              "max_audio_seconds",
+              "has_custom_override"
+            ],
+            "properties": {
+              "max_concurrent": {
+                "type": "integer"
+              },
+              "requests_per_minute": {
+                "type": "integer"
+              },
+              "requests_per_day": {
+                "type": "integer"
+              },
+              "max_audio_seconds": {
+                "type": "integer"
+              },
+              "has_custom_override": {
+                "type": "boolean"
+              }
+            }
           },
           "active_grants": {
             "type": "array",
@@ -721,7 +749,7 @@
                 "schema": {
                   "type": "number"
                 },
-                "description": "Pure GPU inference latency in milliseconds"
+                "description": "GPU micro-batcher inference execution latency in milliseconds (excluding container decode)"
               },
               "X-Gpu-Process-Ms": {
                 "schema": {
@@ -984,7 +1012,7 @@
                 "schema": {
                   "type": "number"
                 },
-                "description": "Pure GPU inference latency in milliseconds"
+                "description": "GPU micro-batcher inference execution latency in milliseconds (excluding container decode)"
               },
               "X-Gpu-Process-Ms": {
                 "schema": {
@@ -1574,8 +1602,18 @@
               }
             }
           },
+          "405": {
+            "description": "HEAD is disabled on single-read result endpoints to prevent accidental deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "410": {
-            "description": "Already purged after first read, TTL expiry, or direct webhook delivery",
+            "description": "Single-read access already consumed (see X-ZDR-Purged for physical R2 deletion status), TTL expired, or delivered directly via webhook",
             "content": {
               "application/json": {
                 "schema": {
