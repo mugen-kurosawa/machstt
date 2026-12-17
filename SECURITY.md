@@ -17,11 +17,11 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
 
 1. **Zero Model Training or Human Review**: Customer audio waveforms, filenames, URLs, and transcripts are never used to train, fine-tune, or evaluate AI models, and no human personnel can inspect in-flight payloads.
 2. **Synchronous Volatile-RAM Execution (`0` Persistent Disk Bytes)**:
-   - Synchronous requests (`POST /v1/audio/transcriptions`, `POST /v1/run/{model}`, and Playground) execute strictly in Cloudflare Edge RAM and US NVIDIA L4 GPU container RAM.
-   - GPU HTTP ingress, IP-pinned `rustls` TLS downloads, and primary container decoding execute inside a native Rust gateway compiled with `#![forbid(unsafe_code)]`, `RLIMIT_CORE=0`, `RLIMIT_FSIZE=0`, and volatile buffer zeroization (`zeroize::Zeroizing`) of compressed audio, 16 kHz PCM waveforms, and transcript strings immediately after serialization.
+   - Synchronous requests (`POST /v1/audio/transcriptions`, `POST /v1/run/{model}`, and Playground) execute strictly in Cloudflare Edge RAM and US NVIDIA L4 / L40S GPU container RAM.
+   - GPU HTTP ingress, IP-pinned `rustls` TLS downloads, and primary container decoding execute inside a native Rust gateway compiled with `#![forbid(unsafe_code)]`, `RLIMIT_CORE=0`, `RLIMIT_FSIZE=0`, and volatile buffer zeroization (`zeroize::Zeroizing`) of compressed audio, 16 kHz PCM waveforms, custom `dictionary` payloads, and transcript strings immediately after serialization.
 3. **Client-Verifiable Single-Read Purge (`HTTP 410 Gone`)**:
    - Asynchronous queue polling (`GET /v1/queue/requests/{requestId}`) defaults to `delete_on_read=true`: the first `GET` returns `X-ZDR-Purged: true` once temporary object deletion is acknowledged, and an immediate second `GET` returns `HTTP 410 Gone`.
-   - Customer `audio_url` and `webhook_url` columns in Cloudflare D1 are always `NULL` (never stored), and in-flight queue URLs are sealed with short-lived `AES-256-GCM`.
+   - Customer `audio_url`, `webhook_url`, and custom `dictionary` terms are never stored in Cloudflare D1 (`audio_url` / `webhook_url` columns are always `NULL`), and in-flight queue URLs and dictionary payloads are sealed with short-lived `AES-256-GCM` (ephemeral R2 dictionary objects >32 KB are deleted immediately upon job completion).
 
 ---
 

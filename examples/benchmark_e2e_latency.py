@@ -35,7 +35,7 @@ import wave
 
 
 API_URL = "https://api.machstt.com/v1/audio/transcriptions"
-MODELS = ("cohere-transcribe-2-nano", "cohere-transcribe-2")
+MODELS = ("mach-1-fast", "mach-1-standard", "mach-1-diarize")
 
 
 def post_transcription(api_key: str, model: str, file_path: pathlib.Path) -> dict:
@@ -67,7 +67,8 @@ def post_transcription(api_key: str, model: str, file_path: pathlib.Path) -> dic
         hdrs = {k.lower(): v for k, v in resp.headers.items()}
         parsed = json.loads(raw_resp)
         return {
-            "model": model,
+            "model": hdrs.get("x-model-id", model),
+            "model_version": hdrs.get("x-model-version", ""),
             "file_name": file_path.name,
             "file_bytes": len(audio_bytes),
             "audio_duration_s": float(hdrs.get("x-audio-duration-seconds", "0")),

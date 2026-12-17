@@ -5,7 +5,8 @@
   "endpoint": "POST https://api.machstt.com/v1/audio/transcriptions",
   "audio_codec": "AAC-LC (.m4a), 16 kHz mono, 32 kbps",
   "methodology": "client_wall_ms measures complete end-to-end HTTP round-trip from a Tokyo client across the Pacific to US East NVIDIA L4 GPUs (TLS + multipart upload + Pure-Rust Symphonia audio decode + GPU model inference + JSON download). server_decode_ms and server_gpu_inference_ms are returned directly in X-Audio-Decode-Ms and X-Gpu-Inference-Ms response headers.",
-  "cold_start_note": "When a GPU pool has been completely idle (>60s without traffic) and scaled to zero, restoring the container snapshot adds ~12s (Nano) to ~23s (2B) on the first request only; once active (including continuous production traffic), containers respond immediately at warm latency.",
+  "cold_start_note": "When a GPU pool has been completely idle (>60s without traffic) and scaled to zero, restoring the container snapshot adds ~12s (mach-1-fast) to ~23-28s (mach-1-standard / mach-1-diarize) on the first request only; once active (including continuous production traffic), containers respond immediately at warm latency.",
+  "model_alias_note": "Recorded originally under model IDs cohere-transcribe-2-nano (now canonical mach-1-fast, alias cohere-transcribe-2-nano) and cohere-transcribe-2 (now canonical mach-1-standard, aliases mach-1 and cohere-transcribe-2).",
   "runs": [
     {
       "model": "cohere-transcribe-2-nano",

@@ -23,7 +23,7 @@ async function main(): Promise<void> {
   });
 
   const tx = await client.audio.transcriptions.create({
-    model: "cohere-transcribe-2-nano",
+    model: "mach-1-fast",
     file: fs.createReadStream(audioPath),
     response_format: "verbose_json",
     timestamp_granularities: ["word", "segment"],

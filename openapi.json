@@ -2,15 +2,15 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MachSTT Zero-Data-Retention Speech-to-Text API",
-    "version": "1.1.0",
-    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text API with strict Zero Data Retention.",
+    "version": "1.2.0",
+    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text & Speaker Diarization API with strict Zero Data Retention.",
     "contact": {
       "name": "Mugen Studio Inc. (無限スタジオ株式会社)",
       "email": "machstt@mugen-studio.com",
       "url": "https://machstt.com/trust"
     },
     "license": {
-      "name": "Commercial Terms of Service (Models derived from Cohere Transcribe 2 under Apache-2.0)",
+      "name": "Commercial Terms of Service",
       "url": "https://machstt.com/terms"
     }
   },
@@ -72,8 +72,9 @@
           "id": {
             "type": "string",
             "enum": [
-              "cohere-transcribe-2-nano",
-              "cohere-transcribe-2"
+              "mach-1-fast",
+              "mach-1-standard",
+              "mach-1-diarize"
             ]
           },
           "object": {
@@ -86,8 +87,14 @@
           "owned_by": {
             "type": "string"
           },
+          "version": {
+            "type": "string"
+          },
           "price_per_hour_usd": {
             "type": "number"
+          },
+          "supports_diarization": {
+            "type": "boolean"
           }
         }
       },
@@ -130,6 +137,10 @@
           },
           "text": {
             "type": "string"
+          },
+          "speaker": {
+            "type": "string",
+            "description": "1-based speaker identifier (`speaker_1`, `speaker_2`, ...) returned by `mach-1-diarize`."
           }
         }
       },
@@ -149,6 +160,10 @@
           },
           "end": {
             "type": "number"
+          },
+          "speaker": {
+            "type": "string",
+            "description": "1-based speaker identifier (`speaker_1`, `speaker_2`, ...) returned by `mach-1-diarize`."
           }
         }
       },
@@ -357,8 +372,9 @@
           "model": {
             "type": "string",
             "enum": [
-              "cohere-transcribe-2-nano",
-              "cohere-transcribe-2"
+              "mach-1-fast",
+              "mach-1-standard",
+              "mach-1-diarize"
             ]
           },
           "language": {
@@ -430,8 +446,9 @@
           "model": {
             "type": "string",
             "enum": [
-              "cohere-transcribe-2-nano",
-              "cohere-transcribe-2"
+              "mach-1-fast",
+              "mach-1-standard",
+              "mach-1-diarize"
             ]
           },
           "status_url": {
@@ -460,8 +477,9 @@
           "model": {
             "type": "string",
             "enum": [
-              "cohere-transcribe-2-nano",
-              "cohere-transcribe-2"
+              "mach-1-fast",
+              "mach-1-standard",
+              "mach-1-diarize"
             ]
           },
           "status": {
@@ -633,9 +651,14 @@
                   "model": {
                     "type": "string",
                     "enum": [
+                      "mach-1-fast",
+                      "mach-1-standard",
+                      "mach-1-diarize",
+                      "mach-1",
                       "cohere-transcribe-2-nano",
                       "cohere-transcribe-2"
-                    ]
+                    ],
+                    "description": "Canonical model ID (`mach-1-fast`, `mach-1-standard`, `mach-1-diarize`) or backward-compatible alias (`mach-1`, `cohere-transcribe-2-nano`, `cohere-transcribe-2`)."
                   },
                   "language": {
                     "type": "string",
@@ -683,6 +706,17 @@
                         "word"
                       ]
                     }
+                  },
+                  "dictionary": {
+                    "type": "string",
+                    "maxLength": 2000000,
+                    "description": "Optional custom vocabulary (newline/comma-separated or JSON array string, up to 50,000 terms / 2 MB)."
+                  },
+                  "max_speakers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "Optional upper-bound speaker count hint (1..8) for `mach-1-diarize`."
                   }
                 }
               }
@@ -703,11 +737,18 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "cohere-transcribe-2-nano",
-                    "cohere-transcribe-2"
+                    "mach-1-fast",
+                    "mach-1-standard",
+                    "mach-1-diarize"
                   ]
                 },
-                "description": "Resolved model identifier"
+                "description": "Resolved canonical model identifier"
+              },
+              "X-Model-Version": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Resolved Mach-1 semantic engine version (currently `1.0.0`)"
               },
               "X-Resolved-Language": {
                 "schema": {
@@ -880,10 +921,15 @@
             "schema": {
               "type": "string",
               "enum": [
+                "mach-1-fast",
+                "mach-1-standard",
+                "mach-1-diarize",
+                "mach-1",
                 "cohere-transcribe-2-nano",
                 "cohere-transcribe-2"
               ]
-            }
+            },
+            "description": "Canonical model ID (`mach-1-fast`, `mach-1-standard`, `mach-1-diarize`) or backward-compatible alias."
           }
         ],
         "requestBody": {
@@ -946,6 +992,29 @@
                         "word"
                       ]
                     }
+                  },
+                  "dictionary": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000000
+                      },
+                      {
+                        "type": "array",
+                        "maxItems": 65536,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 256
+                        }
+                      }
+                    ],
+                    "description": "Optional custom vocabulary (up to 50,000 domain terms / 2 MB) for proper-noun recognition across all Mach-1 models."
+                  },
+                  "max_speakers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "Optional upper-bound speaker count hint (1..8) for `mach-1-diarize`."
                   }
                 }
               }
@@ -966,11 +1035,18 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "cohere-transcribe-2-nano",
-                    "cohere-transcribe-2"
+                    "mach-1-fast",
+                    "mach-1-standard",
+                    "mach-1-diarize"
                   ]
                 },
-                "description": "Resolved model identifier"
+                "description": "Resolved canonical model identifier"
+              },
+              "X-Model-Version": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Resolved Mach-1 semantic engine version (currently `1.0.0`)"
               },
               "X-Resolved-Language": {
                 "schema": {
@@ -1256,10 +1332,15 @@
             "schema": {
               "type": "string",
               "enum": [
+                "mach-1-fast",
+                "mach-1-standard",
+                "mach-1-diarize",
+                "mach-1",
                 "cohere-transcribe-2-nano",
                 "cohere-transcribe-2"
               ]
-            }
+            },
+            "description": "Canonical model ID (`mach-1-fast`, `mach-1-standard`, `mach-1-diarize`) or backward-compatible alias."
           }
         ],
         "requestBody": {
@@ -1338,6 +1419,29 @@
                         "word"
                       ]
                     }
+                  },
+                  "dictionary": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000000
+                      },
+                      {
+                        "type": "array",
+                        "maxItems": 65536,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 256
+                        }
+                      }
+                    ],
+                    "description": "Optional custom vocabulary (up to 50,000 domain terms / 2 MB) for proper-noun recognition across all Mach-1 models."
+                  },
+                  "max_speakers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "Optional upper-bound speaker count hint (1..8) for `mach-1-diarize`."
                   },
                   "delete_on_read": {
                     "type": "boolean",

@@ -18,10 +18,11 @@ def main() -> None:
 
     with open(sys.argv[1], "rb") as f:
         tx = client.audio.transcriptions.create(
-            model="cohere-transcribe-2",
+            model="mach-1-standard",
             file=f,
             response_format="verbose_json",
             timestamp_granularities=["word", "segment"],
+            extra_body={"dictionary": ["MachSTT", "Mugen Studio"]},
         )
 
     print("Transcript:\n", tx.text)

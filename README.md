@@ -1,8 +1,8 @@
 # MachSTT — Official OpenAI SDK Cookbook, OpenAPI Spec & Latency Benchmarks
 
-**MachSTT** ([https://machstt.com](https://machstt.com)) is an ultra-fast, Zero-Data-Retention (ZDR) Speech-to-Text API platform serving Apache-2.0 **Cohere Transcribe 2.0** (`$0.03/hr`) and **Cohere Transcribe 2.0 Nano** (`$0.01/hr`) through an OpenAI-compatible REST endpoint (`https://api.machstt.com/v1`), with native **10ms word-level timestamps** across 14 languages at `$0` surcharge.
+**MachSTT** ([https://machstt.com](https://machstt.com)) is an ultra-fast, Zero-Data-Retention (ZDR) Speech-to-Text API platform serving the **Mach-1** model family — **`mach-1-fast`** (`$0.01/hr`), **`mach-1-standard`** (`$0.03/hr`), and **`mach-1-diarize`** (`$0.05/hr`, overlap-aware speaker diarization) — through an OpenAI-compatible REST endpoint (`https://api.machstt.com/v1`), with **50,000-term (2 MB) custom vocabulary** and native **10ms word-level timestamps** across 14 languages at `$0` surcharge.
 
-> **日本語概要**: **MachSTT**（[https://machstt.com](https://machstt.com)）は、**無限スタジオ株式会社**（東京都渋谷区 / 国税庁法人番号: `9011001176126` / 代表取締役 黒澤 晴貴 / [https://mugen-studio.com](https://mugen-studio.com)）が開発・運営する Zero Data Retention（音声・テキスト永続非保存）の超高速文字起こし API です。公式 OpenAI SDK（`base_url` と `model` を指定）がそのまま使え、東京からの太平洋越し通信・デコード込み実測でも1時間の音声を約8秒（GPU推論 2.6秒）・`$0.01` から変換できます。
+> **日本語概要**: **MachSTT**（[https://machstt.com](https://machstt.com)）は、**無限スタジオ株式会社**（東京都渋谷区 / 国税庁法人番号: `9011001176126` / 代表取締役 黒澤 晴貴 / [https://mugen-studio.com](https://mugen-studio.com)）が開発・運営する Zero Data Retention（音声・テキスト永続非保存）の超高速文字起こし API です。公式 OpenAI SDK（`base_url` と `model` を指定）がそのまま使え、全モデル最大5万語（2MB）のカスタム単語帳に対応し、話者分離モデル `mach-1-diarize`（`$0.05/hr`）も利用できます。東京からの太平洋越し通信・デコード込み実測でも1時間の音声を約8秒（GPU推論 2.6秒）・`$0.01` から変換できます。
 
 ---
 
@@ -32,10 +32,11 @@ client = OpenAI(
 
 with open("meeting.m4a", "rb") as audio_file:
     tx = client.audio.transcriptions.create(
-        model="cohere-transcribe-2",  # $0.03/hr flagship (or "cohere-transcribe-2-nano" at $0.01/hr)
+        model="mach-1-standard",  # $0.03/hr flagship ("mach-1-fast" at $0.01/hr, "mach-1-diarize" at $0.05/hr)
         file=audio_file,
         response_format="verbose_json",
         timestamp_granularities=["word", "segment"],
+        extra_body={"dictionary": ["MachSTT", "Mugen Studio"]},
     )
 
 print(tx.text)
@@ -55,7 +56,7 @@ const client = new OpenAI({
 });
 
 const tx = await client.audio.transcriptions.create({
-  model: "cohere-transcribe-2-nano",
+  model: "mach-1-fast",
   file: fs.createReadStream("clip.m4a"),
   response_format: "verbose_json",
   timestamp_granularities: ["word", "segment"],
@@ -66,16 +67,18 @@ console.log(tx.text);
 
 ---
 
-## Models, Pricing & Honest v1 Scope
+## Models, Versioning, Pricing & Scope
 
-| Model ID | Base Open-Weight Model (Apache-2.0) | Price (USD) | Measured 1h Speech Speed | Best For |
+| Model ID | Capabilities | Price (USD) | Measured 1h Speech Speed | Best For |
 | :--- | :--- | :--- | :--- | :--- |
-| `cohere-transcribe-2-nano` | `CohereLabs/cohere-transcribe-2.0-nano` | **$0.01 / hour** (`42 micro_usd` 15s min) | **8.24s E2E** (`2.61s` GPU / `1,380x`) | High-volume archives, drafts, cost-critical pipelines |
-| `cohere-transcribe-2` | `CohereLabs/cohere-transcribe-2.0` | **$0.03 / hour** (`125 micro_usd` 15s min) | **12.63s E2E** (`5.69s` GPU / `630x`) | Meetings, interviews, Japanese/multilingual domain terms |
+| `mach-1-fast` | High-throughput STT + 50,000-term custom vocabulary | **$0.01 / hour** (`42 micro_usd` 15s min) | **8.24s E2E** (`2.61s` GPU / `1,380x`) | High-volume archives, drafts, cost-critical pipelines |
+| `mach-1-standard` | Flagship accuracy STT + 50,000-term custom vocabulary | **$0.03 / hour** (`125 micro_usd` 15s min) | **12.63s E2E** (`5.69s` GPU / `630x`) | Meetings, interviews, Japanese/multilingual domain terms |
+| `mach-1-diarize` | Multi-speaker diarization + overlap separation + 50k vocabulary | **$0.05 / hour** (`209 micro_usd` 15s min) | **~21.0s E2E** (`~14.1s` GPU / `256x`) | Multi-speaker meetings & calls with overlap speaker separation |
 
+- **Model Versioning & Backward-Compatible Aliases**: Responses include canonical `X-Model-Id` and `X-Model-Version: 1.0.0`. Shorthand `mach-1` (`-> mach-1-standard`) and legacy IDs `cohere-transcribe-2-nano` (`-> mach-1-fast`) and `cohere-transcribe-2` (`-> mach-1-standard`) remain transparently supported.
 - **Supported Languages (14 + `auto` LID)**: `en`, `ja`, `ko`, `zh`, `es`, `fr`, `de`, `it`, `pt`, `nl`, `pl`, `vi`, `el`, `ar`.
-- **Formats & Features**: `json`, `verbose_json`, `text`, `srt`, `vtt`, `transcript_mode` (`verbatim` | `clean`), 10ms `word` & natural phrase `segment` timestamps (`$0` surcharge), up to `100 MB` zero-buffer sync and `1 GB / 4 hours` async queue.
-- **v1 Scope & Self-Serve Model**: Purpose-built for pre-recorded file and batch transcription (live WebSocket streaming and speaker diarization are not included in v1). Delivered 100% automated self-serve for developers and businesses (18+); Mainland China (PRC, excluding Hong Kong & Taiwan) and sanctioned territories are excluded.
+- **Formats & Features**: `json`, `verbose_json` (includes `speaker` on `mach-1-diarize`), `text`, `srt` / `vtt` (prefixed with `[Speaker N] ` on `mach-1-diarize`), `transcript_mode` (`verbatim` | `clean`), `dictionary` (up to `50,000` terms / `2 MB` across all 3 models), `max_speakers` (`1..8` for `mach-1-diarize`), 10ms `word` & natural phrase `segment` timestamps (`$0` surcharge), up to `100 MB` zero-buffer sync and `1 GB / 4 hours` async queue.
+- **Scope & Self-Serve Model**: Purpose-built for pre-recorded file and batch transcription (live WebSocket streaming is not included). Delivered 100% automated self-serve for developers and businesses (18+); Mainland China (PRC, excluding Hong Kong & Taiwan) and sanctioned territories are excluded.
 
 ---
 
@@ -87,16 +90,17 @@ Below are live production measurements from **Tokyo, Japan (`NRT` Edge -> US Eas
 
 | Audio Duration (`.m4a` Size) | Model | Client Wall-Clock (Tokyo -> US, Warm) | Server Audio Decode (`X-Audio-Decode-Ms`) | Pure GPU Inference (`X-Gpu-Inference-Ms`) |
 | :--- | :--- | :---: | :---: | :---: |
-| **10 sec** (`47 KB`) | `cohere-transcribe-2-nano` | **1.06 – 1.26 s** | `5 ms` | `91 – 97 ms` |
-| **1 min** (`254 KB`) | `cohere-transcribe-2-nano` | **1.54 – 2.04 s** | `30 ms` | `299 – 480 ms` |
-| **10 min** (`2.49 MB`) | `cohere-transcribe-2-nano` | **3.90 s** | `328 ms` | `1.36 s` |
-| **1 hour** (`14.9 MB`) | `cohere-transcribe-2-nano` | **8.24 s** | `1.91 s` | `2.61 s` |
-| **10 sec** (`47 KB`) | `cohere-transcribe-2` (2B) | **0.83 – 1.52 s** | `6 ms` | `158 – 163 ms` |
-| **1 min** (`254 KB`) | `cohere-transcribe-2` (2B) | **1.96 – 2.15 s** | `30 ms` | `447 – 605 ms` |
-| **10 min** (`2.49 MB`) | `cohere-transcribe-2` (2B) | **4.62 s** | `334 ms` | `1.95 s` |
-| **1 hour** (`14.9 MB`) | `cohere-transcribe-2` (2B) | **12.63 s** | `1.93 s` | `5.69 s` |
+| **10 sec** (`47 KB`) | `mach-1-fast` | **1.06 – 1.26 s** | `5 ms` | `91 – 97 ms` |
+| **1 min** (`254 KB`) | `mach-1-fast` | **1.54 – 2.04 s** | `30 ms` | `299 – 480 ms` |
+| **10 min** (`2.49 MB`) | `mach-1-fast` | **3.90 s** | `328 ms` | `1.36 s` |
+| **1 hour** (`14.9 MB`) | `mach-1-fast` | **8.24 s** | `1.91 s` | `2.61 s` |
+| **10 sec** (`47 KB`) | `mach-1-standard` | **0.83 – 1.52 s** | `6 ms` | `158 – 163 ms` |
+| **1 min** (`254 KB`) | `mach-1-standard` | **1.96 – 2.15 s** | `30 ms` | `447 – 605 ms` |
+| **10 min** (`2.49 MB`) | `mach-1-standard` | **4.62 s** | `334 ms` | `1.95 s` |
+| **1 hour** (`14.9 MB`) | `mach-1-standard` | **12.63 s** | `1.93 s` | `5.69 s` |
+| **1 hour** (`14.9 MB`) | `mach-1-diarize` | **~21.0 s** | `1.93 s` | `~14.1 s` |
 
-> **Cold-Start Disclosure**: When a GPU pool has been completely idle (`>60s` with zero traffic) and scaled to zero, container snapshot restore adds `~12s` (Nano) or `~23s` (2B) to the first request only; all subsequent active requests respond at warm latency.
+> **Cold-Start Disclosure**: When a GPU pool has been completely idle (`>60s` with zero traffic) and scaled to zero, container snapshot restore adds `~12s` (`mach-1-fast`) or `~23–28s` (`mach-1-standard` / `mach-1-diarize`) to the first request only; all subsequent active requests respond at warm latency.
 
 ---
 
