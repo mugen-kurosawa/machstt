@@ -1,0 +1,11 @@
+{
+  "name": "machstt",
+  "version": "1.2.0",
+  "type": "module",
+  "bin": {
+    "machstt": "./bin/machstt.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

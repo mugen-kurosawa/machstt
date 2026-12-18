@@ -34,6 +34,9 @@
     },
     "schemas": {
       "ErrorResponse": {
+        "$ref": "#/components/schemas/ErrorEnvelope"
+      },
+      "ErrorEnvelope": {
         "type": "object",
         "required": [
           "error"
@@ -54,6 +57,30 @@
               },
               "message": {
                 "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "retry_after_ms": {
+                "type": "integer",
+                "minimum": 250
+              },
+              "suggested_action": {
+                "type": "string",
+                "enum": [
+                  "retry_with_backoff",
+                  "use_async_queue",
+                  "top_up_credits",
+                  "check_api_key",
+                  "fix_request_param",
+                  "check_audio_url",
+                  "provide_valid_audio",
+                  "none"
+                ]
+              },
+              "doc_url": {
+                "type": "string",
+                "format": "uri"
               }
             }
           }
@@ -225,6 +252,7 @@
           "suspended",
           "available_micro_usd",
           "available_usd",
+          "estimated_remaining_hours",
           "active_held_micro_usd",
           "low_balance_threshold_micro_usd",
           "low_balance_alert",
@@ -253,6 +281,25 @@
           },
           "available_usd": {
             "type": "number"
+          },
+          "estimated_remaining_hours": {
+            "type": "object",
+            "required": [
+              "mach-1-fast",
+              "mach-1-standard",
+              "mach-1-diarize"
+            ],
+            "properties": {
+              "mach-1-fast": {
+                "type": "number"
+              },
+              "mach-1-standard": {
+                "type": "number"
+              },
+              "mach-1-diarize": {
+                "type": "number"
+              }
+            }
           },
           "active_held_micro_usd": {
             "type": "integer"
@@ -707,6 +754,10 @@
                       ]
                     }
                   },
+                  "prompt": {
+                    "type": "string",
+                    "description": "OpenAI SDK vocabulary fallback when dictionary is missing or empty (up to 2 MB)."
+                  },
                   "dictionary": {
                     "type": "string",
                     "maxLength": 2000000,
@@ -993,6 +1044,10 @@
                       ]
                     }
                   },
+                  "prompt": {
+                    "type": "string",
+                    "description": "OpenAI SDK vocabulary fallback when dictionary is missing or empty (up to 2 MB)."
+                  },
                   "dictionary": {
                     "oneOf": [
                       {
@@ -1191,7 +1246,7 @@
     "/v1/storage/upload": {
       "post": {
         "operationId": "createEphemeralUploadUrl",
-        "summary": "Create a 15-minute presigned PUT URL for uploading large audio files up to 1 GB",
+        "summary": "Create a 15-minute presigned PUT URL for uploading large audio files up to 2 GB",
         "requestBody": {
           "required": true,
           "content": {
@@ -1205,7 +1260,7 @@
                   "content_length": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 1073741824
+                    "maximum": 2147483648
                   }
                 }
               }
@@ -1298,7 +1353,7 @@
             }
           },
           "413": {
-            "description": "`content_length` exceeds wallet-backed upload allowance (max 1 GB)",
+            "description": "`content_length` exceeds wallet-backed upload allowance (max 2 GB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1323,7 +1378,7 @@
     "/v1/queue/{model}": {
       "post": {
         "operationId": "enqueueAsyncTranscription",
-        "summary": "Enqueue asynchronous long-form transcription (up to 4 hours / 1 GB)",
+        "summary": "Enqueue asynchronous long-form transcription (unlimited duration / up to 2 GB)",
         "parameters": [
           {
             "name": "model",
@@ -1419,6 +1474,10 @@
                         "word"
                       ]
                     }
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "description": "OpenAI SDK vocabulary fallback when dictionary is missing or empty (up to 2 MB)."
                   },
                   "dictionary": {
                     "oneOf": [
