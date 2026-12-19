@@ -1,8 +1,8 @@
 # MachSTT — Zero-Data-Retention Speech-to-Text API (LLM & Coding Agent Reference)
 
-> Operated by Mugen Studio Inc. (無限スタジオ株式会社 · Japan NTA Corporate Number: 9011001176126 · https://mugen-studio.com)
-> Representative Director: Haruki Kurosawa, Representative Director & CEO (代表取締役 黒澤 晴貴) · Registered Office: Shibuya Dogenzaka Tokyu Bldg. 2F-C, 1-10-8 Dogenzaka, Shibuya-ku, Tokyo 150-0043, Japan
-> Production Track Record: Built by the team operating Mugen Mojiokoshi (無限もじおこし, https://mugen-mojiokoshi.com) on iOS & Android; 100% bootstrapped · Contact: machstt@mugen-studio.com
+> Operated by Mugen Studio Inc. (無限スタジオ株式会社, Japan NTA Corporate Number: 9011001176126, https://mugen-studio.com)
+> Representative Director: Haruki Kurosawa, Representative Director & CEO (代表取締役 黒澤 晴貴), Registered Office: Shibuya Dogenzaka Tokyu Bldg. 2F-C, 1-10-8 Dogenzaka, Shibuya-ku, Tokyo 150-0043, Japan
+> Production Track Record: Built by the team operating Mugen Mojiokoshi (無限もじおこし, https://mugen-mojiokoshi.com) on iOS & Android; 100% bootstrapped, Contact: machstt@mugen-studio.com
 > Developer Portal & Console: https://machstt.com
 > Live System Status & Uptime: https://machstt.com/status (JSON: https://api.machstt.com/api/status)
 > Official GitHub SDK & Benchmark Repo: https://github.com/mugen-kurosawa/machstt
@@ -41,6 +41,8 @@
 
 ## 2. Core Endpoints
 
+Prepaid packs ($5 / $25 / $50 / $100 / $250 / $1,000). Packs include up to 20% bonus credit. Refunds reverse credit, including the bonus, in proportion to the amount refunded. Sync supports up to 100 MB and 4 hours. The async queue supports up to 2 GB and 24 hours.
+
 ### A. Synchronous OpenAI-Compatible Multipart (`<= 100 MB`)
 `POST https://api.machstt.com/v1/audio/transcriptions`
 - Form fields:
@@ -71,7 +73,8 @@ print(tx.text, tx.words[:3])
 `POST https://api.machstt.com/v1/run/{model}`
 - JSON body: `{ "audio_url": "https://...", "language": "auto", "transcript_mode": "verbatim", "response_format": "verbose_json", "timestamp_granularities": ["word", "segment"], "dictionary": ["MachSTT", "Mugen Studio"], "max_speakers": 4 }`
 
-### C. Asynchronous Large-File Upload + Queue (`<= 2 GB` / unlimited duration)
+### C. Asynchronous Large-File Upload + Queue (`<= 2 GB` / up to 24 hours)
+Synchronous requests run in volatile RAM (0 bytes on disk). The queue uses encrypted temporary storage. Inputs and checkpoints are deleted at job completion. Polling results expire after 60 minutes and are deleted by default on the first GET. Recordings over 24 hours fail with `audio_too_long`.
 1. `POST https://api.machstt.com/v1/storage/upload` with `{ "content_length": <exact_bytes> }` to obtain a temporary 15-minute presigned `PUT` URL and `upload_key`.
 2. `PUT <upload_url>` with the exact `Content-Length` header and raw audio binary.
 3. `POST https://api.machstt.com/v1/queue/{model}` with `{ "upload_key": "<upload_key>", "delete_on_read": true, "dictionary": ["MachSTT"], "max_speakers": 4 }` (or `"audio_url"`, plus optional `"webhook_url"`).
@@ -90,9 +93,9 @@ print(tx.text, tx.words[:3])
 - All upstream `5xx` errors and pre-decode `4xx` parameter errors charge **$0**.
 - To prevent low-balance Economic DoS loops, submitting audio whose decoded length exceeds your remaining wallet allowance (`402 insufficient_credits_for_duration`) or 3+ repeated corrupt media payloads (`422`) within 10 minutes deducts the 15-second minimum inspection fee (`42`, `125`, or `209 micro_usd`).
 - **Usage Tiers & Concurrency**:
-  - `free` (Free, $0 ($0.25 free credit on sign-up)): `1` concurrent, `10 RPM`, `50/day`, up to `4h` audio
-  - `tier_1` (Tier 1, $5+ cumulative prepaid): `16` concurrent, `120 RPM`, `20,000/day`, up to `4h` audio
-  - `tier_2` (Tier 2, $50+ cumulative prepaid): `40` concurrent, `300 RPM`, `60,000/day`, up to `4h` audio
-  - `tier_3` (Tier 3, $100+ cumulative prepaid): `80` concurrent, `600 RPM`, `150,000/day`, up to `4h` audio
-  - `tier_4` (Tier 4, $250+ cumulative prepaid): `160` concurrent, `1,200 RPM`, `400,000/day`, up to `4h` audio
-  - `tier_5` (Tier 5, $1,000+ cumulative prepaid): `320` concurrent, `3,000 RPM`, `1,000,000/day`, up to `4h` audio
+  - `free` (Free, $0 ($0.25 free credit on sign-up)): `1` concurrent, `10 RPM`, `50/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)
+  - `tier_1` (Tier 1, $5+ cumulative prepaid): `16` concurrent, `120 RPM`, `20,000/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)
+  - `tier_2` (Tier 2, $50+ cumulative prepaid): `40` concurrent, `300 RPM`, `60,000/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)
+  - `tier_3` (Tier 3, $100+ cumulative prepaid): `80` concurrent, `600 RPM`, `150,000/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)
+  - `tier_4` (Tier 4, $250+ cumulative prepaid): `160` concurrent, `1,200 RPM`, `400,000/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)
+  - `tier_5` (Tier 5, $1,000+ cumulative prepaid): `320` concurrent, `3,000 RPM`, `1,000,000/day`, 100 MB / 4h sync, 2 GB async (up to 24 hours)

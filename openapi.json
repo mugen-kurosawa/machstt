@@ -3,7 +3,75 @@
   "info": {
     "title": "MachSTT Zero-Data-Retention Speech-to-Text API",
     "version": "1.2.0",
-    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text & Speaker Diarization API with strict Zero Data Retention.",
+    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text & Speaker Diarization API with strict Zero Data Retention. Sync up to 100 MB and 4 hours. Async up to 2 GB and 24 hours.",
+    "x-credit-packs": [
+      {
+        "id": "pack_5",
+        "usd": 5,
+        "paidMicroUsd": 5000000,
+        "creditUsd": 5,
+        "microUsd": 5000000,
+        "bonusPercent": 0,
+        "defaultSelected": false,
+        "starter": true,
+        "label": "$5 Starter Pack"
+      },
+      {
+        "id": "pack_25",
+        "usd": 25,
+        "paidMicroUsd": 25000000,
+        "creditUsd": 26,
+        "microUsd": 26000000,
+        "bonusPercent": 4,
+        "defaultSelected": false,
+        "starter": false,
+        "label": "$25 Credit Pack ($26 Credit)"
+      },
+      {
+        "id": "pack_50",
+        "usd": 50,
+        "paidMicroUsd": 50000000,
+        "creditUsd": 54,
+        "microUsd": 54000000,
+        "bonusPercent": 8,
+        "defaultSelected": true,
+        "starter": false,
+        "label": "$50 Credit Pack ($54 Credit)"
+      },
+      {
+        "id": "pack_100",
+        "usd": 100,
+        "paidMicroUsd": 100000000,
+        "creditUsd": 110,
+        "microUsd": 110000000,
+        "bonusPercent": 10,
+        "defaultSelected": false,
+        "starter": false,
+        "label": "$100 Credit Pack ($110 Credit)"
+      },
+      {
+        "id": "pack_250",
+        "usd": 250,
+        "paidMicroUsd": 250000000,
+        "creditUsd": 285,
+        "microUsd": 285000000,
+        "bonusPercent": 14,
+        "defaultSelected": false,
+        "starter": false,
+        "label": "$250 Credit Pack ($285 Credit)"
+      },
+      {
+        "id": "pack_1000",
+        "usd": 1000,
+        "paidMicroUsd": 1000000000,
+        "creditUsd": 1200,
+        "microUsd": 1200000000,
+        "bonusPercent": 20,
+        "defaultSelected": false,
+        "starter": false,
+        "label": "$1,000 Credit Pack ($1,200 Credit)"
+      }
+    ],
     "contact": {
       "name": "Mugen Studio Inc. (無限スタジオ株式会社)",
       "email": "machstt@mugen-studio.com",
@@ -17,7 +85,7 @@
   "servers": [
     {
       "url": "https://api.machstt.com",
-      "description": "Primary Production HTTPS API Gateway"
+      "description": "HTTPS API Gateway"
     },
     {
       "url": "https://machstt.com",
@@ -1378,7 +1446,7 @@
     "/v1/queue/{model}": {
       "post": {
         "operationId": "enqueueAsyncTranscription",
-        "summary": "Enqueue asynchronous long-form transcription (unlimited duration / up to 2 GB)",
+        "summary": "Enqueue asynchronous long-form transcription (up to 24 hours / up to 2 GB)",
         "parameters": [
           {
             "name": "model",
