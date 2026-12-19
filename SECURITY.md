@@ -20,7 +20,8 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
    - Synchronous requests (`POST /v1/audio/transcriptions`, `POST /v1/run/{model}`, and Playground) execute strictly in Cloudflare Edge RAM and US NVIDIA L4 / L40S GPU container RAM.
    - GPU HTTP ingress, IP-pinned `rustls` TLS downloads, and primary container decoding execute inside a native Rust gateway compiled with `#![forbid(unsafe_code)]`, `RLIMIT_CORE=0`, `RLIMIT_FSIZE=0`, and volatile buffer zeroization (`zeroize::Zeroizing`) of compressed audio, 16 kHz PCM waveforms, custom `dictionary` payloads, and transcript strings immediately after serialization.
 3. **Client-Verifiable Single-Read Purge (`HTTP 410 Gone`)**:
-   - Asynchronous queue polling (`GET /v1/queue/requests/{requestId}`) defaults to `delete_on_read=true`: the first `GET` returns `X-ZDR-Purged: true` once temporary object deletion is acknowledged, and an immediate second `GET` returns `HTTP 410 Gone`.
+   - Remote MCP defaults to `delete_on_read=false` (ttl_1h) for pagination. REST and CLI claim a result once by default. `X-ZDR-Purged: pending_sweep` means physical cleanup will be retried.
+   - REST asynchronous queue polling (`GET /v1/queue/requests/{requestId}`) defaults to `delete_on_read=true`: the first `GET` returns `X-ZDR-Purged: true` once temporary object deletion is acknowledged, and an immediate second `GET` returns `HTTP 410 Gone`.
    - Customer `audio_url`, `webhook_url`, and custom `dictionary` terms are never stored in Cloudflare D1 (`audio_url` / `webhook_url` columns are always `NULL`), and in-flight queue URLs and dictionary payloads are sealed with short-lived `AES-256-GCM` (ephemeral R2 dictionary objects >32 KB are deleted immediately upon job completion).
 
 ---
@@ -29,7 +30,7 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
 
 - **Directly Verifiable from Outside**:
   1. Single-read async polling lock (`delete_on_read=true`), where the first `GET` returns `X-ZDR-Purged` and an immediate second `GET` returns `HTTP 410 Gone`.
-  2. Live `/.well-known/security-posture.json` ZDR TTL manifest, TLS 1.3, HSTS preload, CSP, and `api.machstt.com` isolation headers.
+  2. Live `/.well-known/security-posture.json` ZDR TTL manifest, TLS 1.2/1.3 ingress and internal TLS 1.3, HSTS preload, CSP, and `api.machstt.com` isolation headers.
   3. Live `/api/status` request counts, 5-minute synthetic probe pass rates, and `p50` / `p95` latency histograms.
 - **Outside External HTTP Proof Scope (Governed by Terms, DPA & Internal Runtime Controls)**:
   1. While `HTTP 410 Gone` proves re-reads are blocked over the API, absence of internal server memory copies or absence of all software bugs cannot be proved over HTTP alone. Those guarantees rest on our internal `#![forbid(unsafe_code)]` Rust zeroization and `RLIMIT_CORE=0` runtime controls, backed by binding contractual covenants in our Terms of Service and DPA.
@@ -42,6 +43,7 @@ Please report suspected vulnerabilities privately with reproduction steps to `ma
 - **API Content Path Subprocessors (SOC 2 Type II Certified)**:
   - **Cloudflare, Inc.** (Global Anycast Edge / D1 / Durable Objects / Queues / Ephemeral R2) — SOC 2 Type II & ISO 27001
   - **Modal Labs, Inc.** (Volatile US NVIDIA GPU Compute) — SOC 2 Type II
+- **Account notifications** — Resend, Inc. (United States / Tokyo region) receives verified addresses and billing or account details only, never API audio or transcripts.
 - **Billing & Payment Processing (Zero API Audio Access)**:
   - **Polar Software Inc. (Polar.sh)** acts as Merchant of Record for self-serve credit pack checkout and global VAT/sales tax compliance, with payment card credentials processed directly by **Stripe, Inc. (PCI-DSS Level 1 & SOC 2 Type II certified)**.
 - **Self-Executing GDPR / UK / Swiss DPA & SCCs**: Automatically incorporated by reference upon acceptance of the Terms of Service and published at [`https://machstt.com/dpa.txt`](https://machstt.com/dpa.txt) (100% automated self-serve; no bespoke redlines or manually countersigned PDFs).

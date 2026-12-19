@@ -1,6 +1,6 @@
 ---
 name: machstt
-description: Transcribe and diarize speech audio/video files (up to 2 GB, up to 24 hours, 14 languages, 50,000-term custom vocabulary) with Zero Data Retention using MachSTT via CLI, MCP, OpenAI SDK, or REST API.
+description: Transcribe and diarize speech audio/video files (up to 2 GB, up to 24 hours for Fast and Standard, 1 hour for mach-1-diarize, 14 languages, 50,000-term custom vocabulary) with Zero Data Retention using MachSTT via CLI, MCP, OpenAI SDK, or REST API.
 ---
 
 Use only media and output paths the user authorized. Read MACHSTT_API_KEY from the environment and keep it out of prompts, logs and files.

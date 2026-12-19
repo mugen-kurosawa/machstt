@@ -3,7 +3,7 @@
   "info": {
     "title": "MachSTT Zero-Data-Retention Speech-to-Text API",
     "version": "1.2.0",
-    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text & Speaker Diarization API with strict Zero Data Retention. Sync up to 100 MB and 4 hours. Async up to 2 GB and 24 hours.",
+    "description": "OpenAI-compatible synchronous and asynchronous Speech-to-Text & Speaker Diarization API with strict Zero Data Retention. Sync up to 100 MB and 4 hours. Async up to 2 GB and 24 hours for Fast and Standard, 1 hour for mach-1-diarize.",
     "x-credit-packs": [
       {
         "id": "pack_5",
@@ -383,7 +383,7 @@
           },
           "low_balance_alert": {
             "type": "boolean",
-            "description": "API/Console low-balance indicator flag (no automated outbound emails are sent)."
+            "description": "API/Console low-balance indicator flag (optional email alerts for verified addresses)."
           },
           "nearest_expiry_ms": {
             "type": [
@@ -747,6 +747,20 @@
     "/v1/audio/transcriptions": {
       "post": {
         "operationId": "createTranscription",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "description": "24-hour duplicate protection. Sync replays return 409 with X-Original-Request-Id. Queue replays return a receipt."
+          }
+        ],
         "summary": "OpenAI-compatible synchronous multipart transcription (up to 100 MB)",
         "requestBody": {
           "required": true,
@@ -1033,6 +1047,18 @@
         "operationId": "runUrlTranscription",
         "summary": "Synchronous transcription from an HTTPS audio_url (up to 100 MB)",
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "description": "24-hour duplicate protection. Sync replays return 409 with X-Original-Request-Id. Queue replays return a receipt."
+          },
           {
             "name": "model",
             "in": "path",
@@ -1446,8 +1472,20 @@
     "/v1/queue/{model}": {
       "post": {
         "operationId": "enqueueAsyncTranscription",
-        "summary": "Enqueue asynchronous long-form transcription (up to 24 hours / up to 2 GB)",
+        "summary": "Enqueue asynchronous long-form transcription (up to 24 hours for Fast and Standard, 1 hour for mach-1-diarize / up to 2 GB)",
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "description": "24-hour duplicate protection. Sync replays return 409 with X-Original-Request-Id. Queue replays return a receipt."
+          },
           {
             "name": "model",
             "in": "path",
@@ -1744,7 +1782,7 @@
     "/v1/queue/requests/{requestId}": {
       "get": {
         "operationId": "getAsyncTranscriptionResult",
-        "summary": "Fetch completed transcript (atomically deleted on first GET when delete_on_read=true)",
+        "summary": "Fetch completed transcript (claimed on first GET when delete_on_read=true)",
         "parameters": [
           {
             "name": "requestId",

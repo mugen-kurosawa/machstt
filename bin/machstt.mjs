@@ -62,6 +62,7 @@ function normalizeError(payload, status, headers, fallbackMessage = "HTTP " + st
   ) {
     err.retryable = true;
   }
+  if (headers?.get?.("x-should-retry") === "false") err.retryable = false;
   return err;
 }
 
@@ -84,7 +85,7 @@ function client({
   baseUrl = process.env.MACHSTT_BASE_URL ?? "https://api.machstt.com",
   fetchImpl = globalThis.fetch,
   sleep = delay,
-  pollTimeoutMs = 7_200_000,
+  pollTimeoutMs = 90_000_000,
 }) {
   if (!Number.isSafeInteger(pollTimeoutMs) || pollTimeoutMs < 0) throw new Error("Invalid --poll-timeout-ms");
   const base = baseUrl.replace(/\/(v1\/?)?$/, "");
@@ -104,12 +105,16 @@ function client({
   async function request(path, data, withRetry = true, fallbackRequestId) {
     if (!apiKey && path !== "/models") throw new Error("Set MACHSTT_API_KEY or pass --api-key.");
     const multipart = data instanceof FormData;
+    const headers = { ...auth, ...(data && !multipart ? { "Content-Type": "application/json" } : {}) };
+    if (data && (path === "/audio/transcriptions" || path.startsWith("/run/") || path.startsWith("/queue/"))) {
+      headers["Idempotency-Key"] = crypto.randomUUID();
+    }
     const operation = async () => {
       let response;
       try {
         response = await fetchImpl(base + "/v1" + path, {
           method: data ? "POST" : "GET",
-          headers: data && !multipart ? { ...auth, "Content-Type": "application/json" } : auth,
+          headers,
           body: multipart ? data : JSON.stringify(data),
         });
       } catch (e) {
@@ -287,14 +292,14 @@ function client({
         isObject(res?.data) && typeof res.data.retry_after_ms === "number" && res.data.retry_after_ms > 0
           ? Math.max(250, Math.round(res.data.retry_after_ms))
           : undefined;
-      return bodyMs ?? parseRetryAfterMs(res?.headers);
+      return bodyMs ?? parseRetryAfterMs(res?.headers) ?? (Number(res?.headers?.get?.("X-Poll-Interval-Ms")) || 2000);
     };
     const start = Date.now();
     let waitedMs = 0;
     let backoff = hintDelay(job);
     const remaining = () => pollTimeoutMs - Math.max(waitedMs, Date.now() - start);
-    for (let i = 0; remaining() > 0; i++) {
-      const ms = Math.min(remaining(), backoff ?? [2000, 4000, 6500, 8000, 10000][i] ?? 10000);
+    while (remaining() > 0) {
+      const ms = Math.min(remaining(), backoff ?? 2000);
       backoff = undefined;
       try {
         await sleep(ms);
@@ -304,7 +309,7 @@ function client({
         if (result.status !== 202) return result;
         backoff = hintDelay(result);
       } catch (e) {
-        if (e instanceof ApiError && e.error?.retryable === true) {
+        if (e instanceof ApiError && (e.status === 429 || e.error?.retryable === true)) {
           backoff = Math.max(1, e.error.retry_after_ms ?? 5000);
           continue;
         }

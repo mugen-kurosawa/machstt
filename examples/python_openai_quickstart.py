@@ -2,6 +2,7 @@
 
 import os
 import sys
+from uuid import uuid4
 from openai import OpenAI
 
 
@@ -22,7 +23,8 @@ def main() -> None:
             file=f,
             response_format="verbose_json",
             timestamp_granularities=["word", "segment"],
-            extra_body={"dictionary": ["MachSTT", "Mugen Studio"]},
+            extra_headers={"Idempotency-Key": str(uuid4())},
+            extra_body={"dictionary": ["MachSTT", "Mugen Studio"]},  # dictionary[] or a newline-separated string
         )
 
     print("Transcript:\n", tx.text)
